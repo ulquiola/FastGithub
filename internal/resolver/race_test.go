@@ -111,3 +111,51 @@ func TestRacerUsesTargetPort(t *testing.T) {
 		t.Fatalf("竞速目标 = %q，期望 1.1.1.1:8443", addr)
 	}
 }
+
+func TestRacerReturnsAfterFirstSuccess(t *testing.T) {
+	r := &racer{
+		timeout: 2 * time.Second,
+		latency: newLatencyCache(16),
+		now:     time.Now,
+		dial: func(ctx context.Context, _, addr string) (net.Conn, error) {
+			host, _, _ := net.SplitHostPort(addr)
+			if host == "1.1.1.1" {
+				return nopConn{}, nil
+			}
+			<-ctx.Done()
+			return nil, ctx.Err()
+		},
+	}
+	start := time.Now()
+	got := r.Sort(context.Background(), "443", []net.IP{net.ParseIP("2.2.2.2"), net.ParseIP("1.1.1.1")})
+	elapsed := time.Since(start)
+	if elapsed > 700*time.Millisecond {
+		t.Fatalf("有候选成功后不应等待死 IP 超时，耗时 %v", elapsed)
+	}
+	if got[0].String() != "1.1.1.1" {
+		t.Fatalf("成功 IP 应排首位，got %v", got)
+	}
+}
+
+func TestRacerCachedSuccessReturnsBeforeBlackhole(t *testing.T) {
+	lc := newLatencyCache(16)
+	lc.put("1.1.1.1:443", 0, true, time.Now())
+	r := &racer{
+		timeout: 2 * time.Second,
+		latency: lc,
+		now:     time.Now,
+		dial: func(ctx context.Context, _, _ string) (net.Conn, error) {
+			<-ctx.Done()
+			return nil, ctx.Err()
+		},
+	}
+	start := time.Now()
+	got := r.Sort(context.Background(), "443", []net.IP{net.ParseIP("2.2.2.2"), net.ParseIP("1.1.1.1")})
+	elapsed := time.Since(start)
+	if elapsed > 700*time.Millisecond {
+		t.Fatalf("缓存已有成功时不应等待死 IP 超时，耗时 %v", elapsed)
+	}
+	if got[0].String() != "1.1.1.1" {
+		t.Fatalf("缓存成功 IP 应排首位，got %v", got)
+	}
+}
