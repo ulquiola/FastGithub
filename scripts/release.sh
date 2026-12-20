@@ -48,6 +48,7 @@ for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 d
     cp fastgithub.ico "$dir/"   # 供桌面快捷方式自定义图标
   fi
   cp -R conf.d "$dir/"
+  cp -R browser-extension "$dir/"
   # WinDivert 2.2.2 只有 x86/x64 驱动，arm64 包不携带。
   if [ -d windivert ] && [ "$os" = "windows" ] && [ "$arch" = "amd64" ]; then
     if [ ! -f windivert/WinDivert.dll ] || [ ! -f windivert/WinDivert64.sys ]; then
@@ -58,6 +59,17 @@ for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 d
   fi
   archive "$name"
 done
+
+# 浏览器扩展单独打包，方便不下载整个 CLI/App 包的用户直接加载。
+ext_version="$(sed -n 's/.*"version"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' browser-extension/manifest.json | head -1)"
+if [ -z "$ext_version" ]; then
+  echo "无法读取 browser-extension/manifest.json 的版本" >&2
+  exit 1
+fi
+ext_name="fastgithub-browser-extension-$ext_version"
+mkdir -p "dist/$ext_name"
+cp -R browser-extension/. "dist/$ext_name/"
+archive "$ext_name"
 
 # macOS 菜单栏应用只能在 macOS 上构建；把宿主架构的 .app 放进对应发布包。
 if [ "$(uname -s)" = "Darwin" ]; then

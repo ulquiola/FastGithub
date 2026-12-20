@@ -6,7 +6,7 @@
 - **单一静态二进制**，零运行时依赖，不再需要外部 `dnscrypt-proxy` 进程
 - 用 Go 重写自 `dotnetcore/FastGithub`（上游已消失），行为对等、配置语义兼容
 
-当前版本 **v0.6.3**。原始 .NET 源码（850 个提交，`f5425ec`）归档在 `gitee.com/angstrom/FastGithub` 的 `master` 分支，本仓库不含任何 .NET 代码。
+当前版本 **v0.7.0**。原始 .NET 源码（850 个提交，`f5425ec`）归档在 `gitee.com/angstrom/FastGithub` 的 `master` 分支，本仓库不含任何 .NET 代码。
 
 ---
 
@@ -112,7 +112,7 @@ $ open ~/Applications/FastGithub.app
 
 ## 浏览器扩展（Chrome/Edge）
 
-只想让浏览器走 FastGithub、不改系统代理时，可以加载 `browser-extension/`。它是未打包的 MV3 扩展，使用现有 PAC，只接管 Chrome/Edge；安装步骤和限制见 [browser-extension/README.md](browser-extension/README.md)。
+只想让浏览器走 FastGithub、不改系统代理时，可以加载 `browser-extension/`。它是未打包的 MV3 扩展，使用现有 PAC，只接管 Chrome/Edge；安装步骤和限制见 [browser-extension/README.md](browser-extension/README.md)。发布包内也包含该目录（macOS App 在 `Contents/Resources/browser-extension`），或下载 Release 的 `fastgithub-browser-extension-0.1.0.zip`。
 
 ## 透明拦截的前置条件（Windows）
 
@@ -136,7 +136,7 @@ $ make test
 $ make ci                 # 测试 + vet + gofmt + 六目标交叉编译
 $ make bench              # 配置匹配 / DNS 解析 / MITM h1 vs h2
 $ make fetch-windivert    # 下载并校验 WinDivert 2.2.2 到 windivert/
-$ VERSION=v0.6.3 make release
+$ VERSION=v0.7.0 make release
 ```
 
 产物在 `dist/fastgithub-<os>-<arch>.zip`，含可执行文件、`fastgithub.toml`、`conf.d/`、README 与 LICENSE；存在 `windivert/` 时只随 `windows/amd64` 打包。Windows 上没有 make 可直接 `bash scripts/ci.sh`。

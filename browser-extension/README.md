@@ -3,6 +3,12 @@
 只在 Chrome/Edge 里启用 FastGithub，不改系统代理。扩展用现有 PAC：
 命中 FastGithub 域名规则的请求走 `127.0.0.1:38457`，其余直连。
 
+## 获取
+
+- 源码仓库：使用 `browser-extension/` 目录。
+- Release：下载 `fastgithub-browser-extension-*.zip`，解压后选择其中的目录。
+- macOS App：`FastGithub.app/Contents/Resources/browser-extension`（右键“显示包内容”）。
+
 ## 前提
 
 - FastGithub 应用正在运行（默认代理端口 38457，Web UI 端口 38470）。

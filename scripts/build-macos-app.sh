@@ -22,6 +22,7 @@ CGO_ENABLED=1 GOOS=darwin GOARCH="$(go env GOARCH)" \
 
 cp fastgithub.toml "$APP/Contents/Resources/"
 cp -R conf.d "$APP/Contents/Resources/"
+cp -R browser-extension "$APP/Contents/Resources/browser-extension"
 cp assets/AppIcon.icns "$APP/Contents/Resources/AppIcon.icns"
 
 cat > "$APP/Contents/Info.plist" <<PLIST
