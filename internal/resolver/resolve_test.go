@@ -375,3 +375,23 @@ func TestResolverFallbackGetsBudgetShare(t *testing.T) {
 		t.Fatalf("回退应获得预算份额: ips=%v err=%v", ips, err)
 	}
 }
+
+func TestResolverReturnsOneFamilyBeforeSlowOther(t *testing.T) {
+	srv, _ := startDoH(t, func(q dnsQuestion) ([]string, uint32, int) {
+		if q.Type == typeAAAA {
+			time.Sleep(800 * time.Millisecond)
+			return nil, 0, 0
+		}
+		return []string{"1.2.3.4"}, 60, 0
+	})
+	r := newTestResolver([]string{srv.URL}, nil)
+	start := time.Now()
+	ips, err := r.Lookup(context.Background(), "example.com")
+	elapsed := time.Since(start)
+	if err != nil || len(ips) != 1 || ips[0].String() != "1.2.3.4" {
+		t.Fatalf("ips=%v err=%v", ips, err)
+	}
+	if elapsed > 500*time.Millisecond {
+		t.Fatalf("A 已返回时不应等慢 AAAA，耗时 %v", elapsed)
+	}
+}

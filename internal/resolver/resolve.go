@@ -21,6 +21,9 @@ const (
 	socketNegativeTTL    = 10 * time.Minute
 	racePort             = "443"
 	raceTimeout          = 2 * time.Second
+	// typeGrace 是一个地址族已拿到结果后，等待另一个地址族的窗口。
+	// 大量域名没有 AAAA，继续等它把所有源试完会额外增加数秒。
+	typeGrace = 200 * time.Millisecond
 )
 
 // Resolver 按 DoH → 明文 DNS（TCP）的顺序解析 A/AAAA，并缓存与竞速排序。
@@ -110,6 +113,8 @@ func (r *Resolver) query(ctx context.Context, domain string) ([]net.IP, uint32, 
 	// dns.timeout 是整次解析的总预算，避免源越多耗时线性增长。
 	ctx, cancel := context.WithTimeout(ctx, r.timeout)
 	defer cancel()
+	lookupCtx, stopLookups := context.WithCancel(ctx)
+	defer stopLookups()
 
 	type answer struct {
 		ips []net.IP
@@ -119,7 +124,7 @@ func (r *Resolver) query(ctx context.Context, domain string) ([]net.IP, uint32, 
 	ch := make(chan answer, 2)
 	for _, qtype := range []uint16{typeA, typeAAAA} {
 		go func(qt uint16) {
-			ips, ttl, err := r.lookupType(ctx, domain, qt)
+			ips, ttl, err := r.lookupType(lookupCtx, domain, qt)
 			ch <- answer{ips: ips, ttl: ttl, err: err}
 		}(qtype)
 	}
@@ -128,15 +133,39 @@ func (r *Resolver) query(ctx context.Context, domain string) ([]net.IP, uint32, 
 	var errs []error
 	var ttl uint32
 	ttlSet := false
-	for i := 0; i < 2; i++ {
-		a := <-ch
-		if a.err != nil {
-			errs = append(errs, a.err)
-			continue
+	received := 0
+	var grace <-chan time.Time
+	var timer *time.Timer
+	defer func() {
+		if timer != nil {
+			timer.Stop()
 		}
-		ips = append(ips, a.ips...)
-		if !ttlSet || a.ttl < ttl {
-			ttl, ttlSet = a.ttl, true
+	}()
+loop:
+	for received < 2 {
+		select {
+		case a := <-ch:
+			received++
+			if a.err != nil {
+				errs = append(errs, a.err)
+				continue
+			}
+			ips = append(ips, a.ips...)
+			if !ttlSet || a.ttl < ttl {
+				ttl, ttlSet = a.ttl, true
+			}
+			// 一个地址族已经返回，给另一个只留一个短窗口；无 AAAA 的域名
+			// 因此不必等它把所有 DoH/TCP 源都试完。
+			if received < 2 && timer == nil && len(ips) > 0 {
+				timer = time.NewTimer(typeGrace)
+				grace = timer.C
+			}
+		case <-grace:
+			stopLookups()
+			break loop
+		case <-ctx.Done():
+			stopLookups()
+			break loop
 		}
 	}
 	ips = dedupIPs(ips)
