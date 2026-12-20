@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FastGithub 扩展设置</title>
+    <link rel="stylesheet" href="options.css" />
+  </head>
+  <body>
+    <main class="card">
+      <h1>FastGithub 扩展设置</h1>
+      <label class="field">
+        <span>Web UI 端口</span>
+        <input id="ui-port" type="number" min="1" max="65535" step="1" />
+      </label>
+      <p class="hint">默认 38470。代理端口会从运行中的 FastGithub 自动读取。</p>
+      <div class="actions">
+        <button id="save" type="button">保存并测试</button>
+        <button id="test" type="button" class="secondary">测试连接</button>
+      </div>
+      <p id="result" class="status" hidden></p>
+    </main>
+    <script type="module" src="options.js"></script>
+  </body>
+</html>
