@@ -8,6 +8,7 @@
 - FastGithub 应用正在运行（默认代理端口 38457，Web UI 端口 38470）。
 - HTTPS 站点需要先安装 FastGithub 的 CA（应用菜单或 Web UI）。
 - Chrome/Edge 桌面版（Chromium MV3）；不支持 Safari/Firefox。
+- 不要同时开启应用菜单栏的“系统代理”，避免两层代理叠加。本扩展只控制浏览器，关闭扩展只会恢复浏览器原有代理设置（通常是直连），不会改动系统代理。
 
 ## 安装（未打包）
 
@@ -26,20 +27,20 @@
 
 - 点工具栏图标 → 打开“仅此浏览器”开关。
 - 弹窗显示应用版本、代理端口和证书状态。
-- 关闭开关后，浏览器恢复直连。
+- 关闭开关后，浏览器恢复原有代理设置（通常是直连）。
 - “打开 Web 界面”进入 `http://127.0.0.1:38470/`；“设置”修改 Web UI 端口。
 
 ## 行为
 
 - 扩展每 30 秒检查一次 FastGithub（Chrome 可能把 alarm 下限钳到 60 秒）。
-- 应用退出后自动清空浏览器代理，浏览器恢复直连，badge 变 `!`。
+- 应用退出后自动清空浏览器代理，浏览器恢复原有代理设置（通常是直连），badge 变 `!`。
 - 应用恢复后，下一次检查自动重新设置 PAC，badge 回 `ON`。
 - 其他扩展接管代理时，本扩展不覆盖，badge 显示 `!`。
 - 证书未安装时弹窗显示警告，但不会自动安装。
 
 ## 限制
 
-- 只影响当前浏览器；系统代理、其他应用不受影响。
+- 只影响当前浏览器；不改系统代理，其他应用不受影响。系统代理若已由应用菜单栏开启，关闭扩展后浏览器仍会走它；应用退出后该代理不可用，普通网站可能无法访问。
 - 不处理 Safari/Firefox；Firefox 需要单独信任 CA。
 - 隐身窗口是否生效取决于扩展的隐身模式设置，本次未单独处理。
 - 本机端口冒充（其他进程占用 38470/38457）属于本地信任边界，扩展不额外防护。
@@ -54,10 +55,11 @@
 
 ## 手动验收
 
-1. Edge 加载扩展，无 manifest 错误。
-2. 开启开关，控制台执行 `chrome.proxy.settings.get({incognito:false}, console.log)`，应为 `pac_script`。
-3. 访问 `https://github.com`，FastGithub 日志有记录；访问 `https://example.com` 不经过 FastGithub。
-4. 关闭开关，浏览器直连。
-5. 退出 FastGithub，等待 30~60 秒，badge 变 `!`，普通网站仍可访问；启动 FastGithub 后 badge 回 `ON`。
-6. 证书未安装时弹窗有警告；安装后警告消失。
-7. 设置页改错端口有提示，改回 38470 能连上。
+1. 先在 FastGithub 菜单栏关闭“系统代理”（避免两层代理叠加）。
+2. Edge 加载扩展，无 manifest 错误。
+3. 开启开关，控制台执行 `chrome.proxy.settings.get({incognito:false}, console.log)`，应为 `pac_script`。
+4. 访问 `https://github.com`，FastGithub 日志有记录；访问 `https://example.com` 不经过 FastGithub。
+5. 关闭开关，浏览器恢复原有代理设置（通常是直连）。
+6. 退出 FastGithub，等待 30~60 秒，badge 变 `!`，普通网站仍可访问；启动 FastGithub 后 badge 回 `ON`。
+7. 证书未安装时弹窗有警告；安装后警告消失。
+8. 设置页改错端口有提示，改回 38470 能连上。
