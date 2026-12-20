@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>FastGithub</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <img src="icons/icon32.png" width="28" height="28" alt="" />
+        <div>
+          <h1>FastGithub</h1>
+          <p class="subtitle">仅此浏览器</p>
+        </div>
+        <label class="switch" aria-label="启用 FastGithub 代理">
+          <input id="toggle" type="checkbox" />
+          <span class="slider"></span>
+        </label>
+      </header>
+      <p id="status" class="status">正在读取状态…</p>
+      <p id="cert" class="warn" hidden></p>
+      <p id="error" class="error" hidden></p>
+      <div class="actions">
+        <button id="open-ui" type="button">打开 Web 界面</button>
+        <button id="open-options" type="button" class="secondary">设置</button>
+      </div>
+    </main>
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>
