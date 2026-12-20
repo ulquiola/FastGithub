@@ -12,6 +12,19 @@ import {
 export const ALARM = 'fastgithub-health';
 
 export function createController({ chrome, fetchJSON, now = Date.now }) {
+  let queue = Promise.resolve();
+
+  function enqueue(task) {
+    const result = queue.then(task);
+    // 仅吞掉队列自身的记账失败，避免一次刷新失败阻塞后续任务；
+    // 调用方拿到的 result 仍然会按原样 reject。
+    queue = result.then(
+      () => {},
+      () => {},
+    );
+    return result;
+  }
+
   async function getSettings() {
     const raw = await chrome.storage.local.get(['enabled', 'uiPort']);
     return normalizeSettings(raw);
@@ -71,13 +84,15 @@ export function createController({ chrome, fetchJSON, now = Date.now }) {
     await chrome.action.setBadgeText({ text: badge.text });
   }
 
-  async function refresh() {
+  async function refreshOnce() {
     const settings = await getSettings();
     const level = await proxyLevel();
     const conflict =
       level === 'controlled_by_other_extensions' || level === 'not_controllable';
     const status = await readApp(settings.uiPort);
-    const cert = await readCert(settings.uiPort);
+    const cert = status.online
+      ? await readCert(settings.uiPort)
+      : { installed: null, known: false };
     const action = decideAction({
       enabled: settings.enabled,
       online: status.online,
@@ -115,22 +130,34 @@ export function createController({ chrome, fetchJSON, now = Date.now }) {
     return state;
   }
 
-  async function setEnabled(enabled) {
-    const settings = await getSettings();
-    settings.enabled = Boolean(enabled);
-    await saveSettings(settings);
-    return refresh();
+  function refresh() {
+    return enqueue(refreshOnce);
   }
 
-  async function setUIPort(uiPort) {
+  function getState() {
+    return enqueue(refreshOnce);
+  }
+
+  function setEnabled(enabled) {
+    return enqueue(async () => {
+      const settings = await getSettings();
+      settings.enabled = Boolean(enabled);
+      await saveSettings(settings);
+      return refreshOnce();
+    });
+  }
+
+  function setUIPort(uiPort) {
     if (!isValidPort(uiPort)) {
-      throw new Error('端口必须是 1~65535 的整数');
+      return Promise.reject(new Error('端口必须是 1~65535 的整数'));
     }
-    const settings = await getSettings();
-    settings.uiPort = Number(uiPort);
-    await saveSettings(settings);
-    return refresh();
+    return enqueue(async () => {
+      const settings = await getSettings();
+      settings.uiPort = Number(uiPort);
+      await saveSettings(settings);
+      return refreshOnce();
+    });
   }
 
-  return { refresh, getState: refresh, setEnabled, setUIPort };
+  return { refresh, getState, setEnabled, setUIPort };
 }

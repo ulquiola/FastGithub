@@ -63,6 +63,45 @@ function fakeFetch(routes) {
   };
 }
 
+function deferredFetch() {
+  const calls = [];
+  const fetchJSON = (url) => {
+    const call = { url, settled: false };
+    call.promise = new Promise((resolve, reject) => {
+      call.resolve = (value) => {
+        call.settled = true;
+        resolve(value);
+      };
+      call.reject = (error) => {
+        call.settled = true;
+        reject(error);
+      };
+    });
+    calls.push(call);
+    return call.promise;
+  };
+  return { calls, fetchJSON };
+}
+
+async function takePending(fetch, path) {
+  for (let i = 0; i < 200; i += 1) {
+    const call = fetch.calls.find(
+      (item) => !item.settled && item.url.endsWith(path),
+    );
+    if (call) {
+      return call;
+    }
+    await Promise.resolve();
+  }
+  throw new Error(`fetch 未被调用: ${path}`);
+}
+
+async function drain(turns = 50) {
+  for (let i = 0; i < turns; i += 1) {
+    await Promise.resolve();
+  }
+}
+
 test('ALARM 名称稳定', () => {
   assert.equal(ALARM, 'fastgithub-health');
 });
@@ -192,6 +231,100 @@ test('证书未安装时报告 false', async () => {
   });
   const state = await controller.refresh();
   assert.equal(state.certInstalled, false);
+});
+
+test('离线时不读取证书状态，混合失败不误报', async () => {
+  const { chrome } = fakeChrome({ enabled: true });
+  const urls = [];
+  const controller = createController({
+    chrome,
+    fetchJSON: async (url) => {
+      urls.push(url);
+      if (url.endsWith('/api/status')) {
+        throw new Error('HTTP 503');
+      }
+      return { installed: false };
+    },
+  });
+  const state = await controller.refresh();
+  assert.equal(state.online, false);
+  assert.equal(state.certInstalled, null);
+  assert.equal(
+    urls.some((url) => url.endsWith('/api/cert/status')),
+    false,
+  );
+});
+
+test('并发刷新串行化：较早的启用刷新不会覆盖后续关闭', async () => {
+  const { chrome, calls, storage } = fakeChrome({ enabled: true });
+  const fetch = deferredFetch();
+  const controller = createController({
+    chrome,
+    now: () => 789,
+    fetchJSON: fetch.fetchJSON,
+  });
+
+  const first = controller.refresh();
+  const firstStatus = await takePending(fetch, '/api/status');
+  const second = controller.setEnabled(false);
+
+  await drain();
+  assert.equal(
+    fetch.calls.filter((call) => call.url.endsWith('/api/status')).length,
+    1,
+  );
+  assert.equal(storage.enabled, true);
+  assert.equal(calls.set.length, 0);
+  assert.equal(calls.clear, 0);
+
+  firstStatus.resolve({ version: 'v0.6.3', proxyPort: 38457 });
+  const firstCert = await takePending(fetch, '/api/cert/status');
+  firstCert.resolve({ installed: true });
+  await first;
+  assert.equal(calls.set.length, 1);
+  assert.equal(calls.badgeText.at(-1), 'ON');
+
+  const secondStatus = await takePending(fetch, '/api/status');
+  secondStatus.resolve({ version: 'v0.6.3', proxyPort: 38457 });
+  const secondCert = await takePending(fetch, '/api/cert/status');
+  secondCert.resolve({ installed: true });
+  const final = await second;
+
+  assert.equal(storage.enabled, false);
+  assert.equal(final.enabled, false);
+  assert.equal(final.action, 'clear');
+  assert.equal(calls.set.length, 1);
+  assert.equal(calls.clear, 1);
+  assert.equal(calls.badgeText.at(-1), 'OFF');
+  assert.equal(calls.badgeColor.at(-1), '#5F6368');
+});
+
+test('一次刷新失败不会阻塞后续刷新', async () => {
+  const { chrome, calls } = fakeChrome({ enabled: true });
+  const local = chrome.storage.local;
+  let failOnce = true;
+  chrome.storage.local = {
+    async get(keys) {
+      if (failOnce) {
+        failOnce = false;
+        throw new Error('storage unavailable');
+      }
+      return local.get(keys);
+    },
+    set: local.set,
+  };
+  const controller = createController({
+    chrome,
+    fetchJSON: fakeFetch({
+      '/api/status': { proxyPort: 38457 },
+      '/api/cert/status': { installed: true },
+    }),
+  });
+  await assert.rejects(() => controller.refresh(), /storage unavailable/);
+  const state = await controller.refresh();
+  assert.equal(state.online, true);
+  assert.equal(calls.set.length, 1);
+  assert.equal(calls.badgeText.at(-1), 'ON');
 });
 
 test('setUIPort 拒绝非法端口', async () => {

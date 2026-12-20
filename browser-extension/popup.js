@@ -29,12 +29,13 @@ function render(next) {
     const version = state.version ? ` · ${state.version}` : '';
     statusEl.textContent = `已启用${version} · 127.0.0.1:${state.proxyPort}`;
   } else if (state.enabled) {
-    statusEl.textContent = '已启用，等待 FastGithub 启动（当前直连）';
+    statusEl.textContent =
+      '已启用，等待 FastGithub 启动；若应用已启动，请到设置检查 Web UI 端口（当前浏览器直连）';
   } else {
     statusEl.textContent = '未启用 · 浏览器直连';
   }
 
-  if (state.certInstalled === false) {
+  if (state.online && state.certInstalled === false) {
     certEl.hidden = false;
     certEl.textContent = 'CA 未安装，HTTPS 站点会报证书错误';
   } else {

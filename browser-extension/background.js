@@ -19,13 +19,25 @@ async function fetchJSON(url) {
 
 const controller = createController({ chrome, fetchJSON });
 
+function ensureAlarm() {
+  chrome.alarms.get(ALARM, (alarm) => {
+    if (!alarm) {
+      chrome.alarms.create(ALARM, { periodInMinutes: 0.5 });
+    }
+  });
+}
+
+// MV3 服务工作线程每次唤醒都会执行顶层代码；即使 Chrome 丢失了 alarm，
+// 也能在下次唤醒时恢复 30 秒健康检查。
+ensureAlarm();
+
 chrome.runtime.onInstalled.addListener(() => {
-  chrome.alarms.create(ALARM, { periodInMinutes: 0.5 });
+  ensureAlarm();
   controller.refresh();
 });
 
 chrome.runtime.onStartup.addListener(() => {
-  chrome.alarms.create(ALARM, { periodInMinutes: 0.5 });
+  ensureAlarm();
   controller.refresh();
 });
 
