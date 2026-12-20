@@ -36,7 +36,7 @@ func TestLoadMergesConfD(t *testing.T) {
 	if _, ok := cfg.Domains["a.com"]; !ok {
 		t.Fatalf("domains = %v", cfg.Domains)
 	}
-	if len(cfg.DNS.Fallback) != 3 {
+	if len(cfg.DNS.Fallback) != 5 {
 		t.Fatalf("默认值未生效: %v", cfg.DNS.Fallback)
 	}
 }

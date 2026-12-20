@@ -14,7 +14,7 @@ func TestDefault(t *testing.T) {
 	if c.Server.Transparent.HTTPS != 443 || c.Server.Transparent.Git != 9418 {
 		t.Fatalf("透明端口默认值错误: %+v", c.Server.Transparent)
 	}
-	if len(c.DNS.Fallback) != 3 || len(c.DNS.DoH) != 2 {
+	if len(c.DNS.Fallback) != 5 || len(c.DNS.DoH) != 3 {
 		t.Fatalf("DNS 默认值错误: %+v", c.DNS)
 	}
 	if c.DNS.Timeout.Std() != 4*time.Second {

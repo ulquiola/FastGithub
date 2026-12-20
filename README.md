@@ -62,10 +62,13 @@ macOS / Linux 没有透明拦截，需要让浏览器走 `127.0.0.1:38457`，或
 | `server.http2` | `true` | 被接管域名使用 HTTP/2，见下节 |
 | `server.singleton` | `true` | 阻止多实例（Unix `flock`，Windows 命名互斥量） |
 | `server.transparent.*` | `443/80/22/9418` | 透明入口偏好端口，被占用时自动顺延 |
-| `dns.doh` | `doh.pub`、`alidns.com` | DoH 端点，失败回退 TCP 53 |
+| `dns.doh` | `doh.pub`、`doh.360.cn`、`dns.alidns.com` | DoH 端点，失败回退 TCP 53 |
+| `dns.fallback` | 5 个 TCP DNS | `223.5.5.5`、`114.114.114.114`、`8.8.8.8`、`9.9.9.9`、`208.67.222.222` |
 | `fallback_ips` | 内置 GitHub 列表 | 精确域名 → 备用 IP 列表，与 DNS 答案一起 TCP 竞速 |
 | `intercept.mode` | `auto` | `auto` / `off`；`off` 时只保留显式代理 |
 | `log.level` / `log.file` | `info` / `logs/fastgithub.log` | 请求日志 |
+
+默认 DoH 覆盖腾讯 `doh.pub`、360 `doh.360.cn`、阿里 `dns.alidns.com`；TCP 回退覆盖 `223.5.5.5`、`114.114.114.114`、`8.8.8.8`、`9.9.9.9`、`208.67.222.222`。海外网络可以在 `fastgithub.toml` 里把 `doh` 换成 Cloudflare/Google/Quad9。
 
 `fallback_ips` 用于兜底“DNS 只返回一个区域 IP，而该 IP 当前不可达”的情况。内置了 `github.com`、`api.github.com`、`codeload.github.com` 的备用 IP，可在 `fastgithub.toml` 中覆盖：
 

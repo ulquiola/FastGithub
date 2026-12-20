@@ -96,12 +96,15 @@ func Default() *Config {
 		DNS: DNS{
 			DoH: []string{
 				"https://doh.pub/dns-query",
+				"https://doh.360.cn/dns-query",
 				"https://dns.alidns.com/dns-query",
 			},
 			Fallback: []string{
-				"8.8.8.8:53",
-				"119.29.29.29:53",
+				"223.5.5.5:53",
 				"114.114.114.114:53",
+				"8.8.8.8:53",
+				"9.9.9.9:53",
+				"208.67.222.222:53",
 			},
 			Timeout: Duration(4 * time.Second),
 		},
